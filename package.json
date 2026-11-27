@@ -1,0 +1,9 @@
+{
+  "name": "mongo-to-sheets-sync",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "googleapis": "^144.0.0",
+    "mongodb": "^6.10.0"
+  }
+}
