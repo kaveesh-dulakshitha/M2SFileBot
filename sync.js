@@ -44,14 +44,18 @@ async function run() {
 
     const existingRes = await sheets.spreadsheets.values.get({
       spreadsheetId,
-      range: `${sheetName}!A2:A`,
+      range: `${sheetName}!A2:B`,
     });
 
-    const existingIds = new Set(
-      (existingRes.data.values || [])
-        .map((row) => String(row?.[0] ?? "").trim())
-        .filter(Boolean)
-    );
+    const existingIds = new Set();
+    const existingNames = new Set();
+
+    for (const row of existingRes.data.values || []) {
+      const uid = String(row?.[0] ?? "").trim();
+      const fname = String(row?.[1] ?? "").trim();
+      if (uid) existingIds.add(uid);
+      if (fname) existingNames.add(fname);
+    }
 
     await client.connect();
     const db = client.db("SithuFilmsBot");
@@ -71,7 +75,11 @@ async function run() {
 
     const newDocs = docs.filter((doc) => {
       const uid = String(doc.unique_id ?? "").trim();
-      return uid && !existingIds.has(uid);
+      const fname = String(doc.file_name ?? "").trim();
+      if (!uid && !fname) return false;
+      if (uid && existingIds.has(uid)) return false;
+      if (fname && existingNames.has(fname)) return false;
+      return true;
     });
 
     if (newDocs.length === 0) {
@@ -88,7 +96,7 @@ async function run() {
     await sheets.spreadsheets.values.append({
       spreadsheetId,
       range: `${sheetName}!A1:C1`,
-      valueInputOption: "USER_ENTERED",
+      valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
       requestBody: {
         values: newRows,
@@ -103,7 +111,7 @@ async function run() {
       .join("\n");
 
     const message =
-      `🎬 <b>New Files ${newDocs.length} Google Sheet Updated!</b>\n\n` +
+      `🎬 <b>New ${newDocs.length} Files Added Google Sheet! 😊</b>\n\n` +
       `${fileList}`;
 
     await sendTelegramMessage(message);
